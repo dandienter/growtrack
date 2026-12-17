@@ -29,3 +29,5 @@ APK dibangun oleh GitHub Actions (.github/workflows/build-apk.yml): rangka platf
 ## Riwayat Versi
 
 - **1.2.0** - Poles tampilan: transisi halaman global memudar + geser halus dengan efek kedalaman, animasi pindah tab searah geser, animasi masuk berjenjang pada kartu Beranda, ubin hub, dan baris daftar, angka statistik Beranda bergerak naik (count-up), sudut kartu lebih membulat (20), snackbar melayang, kolom isian lebih membulat, ikon peluncur baru berlatar gradasi teal dengan logo Posyandu di lingkaran putih.
+
+Versi mobile saat ini: 1.9.16.
