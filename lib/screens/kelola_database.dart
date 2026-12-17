@@ -74,6 +74,29 @@ class _KelolaDatabaseScreenState extends State<KelolaDatabaseScreen> {
 
   String _teksSel(Object? v) => v?.toString() ?? 'NULL';
 
+  /// Gaya tombol yang sama untuk semua tombol di halaman ini:
+  /// tinggi, radius, dan ukuran ikon seragam, label selalu satu baris.
+  ButtonStyle get _gayaTombol => FilledButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12)),
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+      );
+
+  ButtonStyle get _gayaTombolGaris => OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12)),
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+      );
+
+  Widget _labelTombol(String teks) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(teks, maxLines: 1, softWrap: false),
+      );
+
   Future<void> _editSel(Map<String, Object?> baris, String kolom) async {
     if (_kolomPk == null) {
       tampilSnack(context, 'Tabel ini tidak memiliki Primary Key!');
@@ -236,6 +259,7 @@ class _KelolaDatabaseScreenState extends State<KelolaDatabaseScreen> {
                         ),
                         const SizedBox(height: 10),
                         FilledButton.icon(
+                          style: _gayaTombol,
                           onPressed: _menyinkron ? null : _sinkron,
                           icon: _menyinkron
                               ? const SizedBox(
@@ -246,7 +270,7 @@ class _KelolaDatabaseScreenState extends State<KelolaDatabaseScreen> {
                                       color: Colors.white),
                                 )
                               : const Icon(Icons.sync, size: 18),
-                          label: Text(_menyinkron
+                          label: _labelTombol(_menyinkron
                               ? 'Menyinkronkan...'
                               : 'Sinkronkan Sekarang'),
                         ),
@@ -273,17 +297,19 @@ class _KelolaDatabaseScreenState extends State<KelolaDatabaseScreen> {
                   children: [
                     Expanded(
                       child: FilledButton.icon(
+                        style: _gayaTombol,
                         onPressed: _proses ? null : _backup,
-                        icon: const Icon(Icons.backup_outlined),
-                        label: const Text('Cadangkan'),
+                        icon: const Icon(Icons.backup_outlined, size: 18),
+                        label: _labelTombol('Cadangkan'),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: OutlinedButton.icon(
+                        style: _gayaTombolGaris,
                         onPressed: _proses ? null : _restore,
-                        icon: const Icon(Icons.restore_outlined),
-                        label: const Text('Pulihkan'),
+                        icon: const Icon(Icons.restore_outlined, size: 18),
+                        label: _labelTombol('Pulihkan'),
                       ),
                     ),
                   ],
@@ -308,6 +334,7 @@ class _KelolaDatabaseScreenState extends State<KelolaDatabaseScreen> {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
+                        style: _gayaTombolGaris,
                         onPressed: () async {
                           final hasil = await Navigator.of(context).push(
                             MaterialPageRoute(
@@ -318,12 +345,13 @@ class _KelolaDatabaseScreenState extends State<KelolaDatabaseScreen> {
                           if (hasil == true) _muat();
                         },
                         icon: const Icon(Icons.family_restroom, size: 18),
-                        label: const Text('Impor Orang Tua'),
+                        label: _labelTombol('Impor Orang Tua'),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: OutlinedButton.icon(
+                        style: _gayaTombolGaris,
                         onPressed: () async {
                           final hasil = await Navigator.of(context).push(
                             MaterialPageRoute(
@@ -334,7 +362,7 @@ class _KelolaDatabaseScreenState extends State<KelolaDatabaseScreen> {
                           if (hasil == true) _muat();
                         },
                         icon: const Icon(Icons.child_care, size: 18),
-                        label: const Text('Impor Balita'),
+                        label: _labelTombol('Impor Balita'),
                       ),
                     ),
                   ],

@@ -237,27 +237,6 @@ class GrowTrackDB {
           "('bidan', '$hash', '', 'Bidan Sari', 'Petugas')");
     }
 
-    // Akun demo orang tua (tertaut ke ORT001) agar peran Orang Tua
-    // langsung bisa dicoba; password sama dengan akun bawaan lain.
-    final adaOrtu = await db.rawQuery(
-        "SELECT COUNT(*) AS c FROM users WHERE role = 'Orang Tua'");
-    if (((adaOrtu.first['c'] as num?)?.toInt() ?? 0) == 0) {
-      await db.rawInsert(
-          'INSERT INTO users (username, password_hash, salt, nama_lengkap, role, id_ortu) VALUES '
-          "('ortu', '$hash', '', 'Dewi Lestari', 'Orang Tua', 'ORT001')");
-    }
-
-    // Akun demo orang tua kedua (tertaut ke ORT002, ibunya Siti Aisyah)
-    // agar contoh kasus stunting bisa langsung dilihat dari sisi
-    // orang tua; password sama dengan akun bawaan lain.
-    final adaAisyah = await db.rawQuery(
-        "SELECT COUNT(*) AS c FROM users WHERE username = 'aisyah'");
-    if (((adaAisyah.first['c'] as num?)?.toInt() ?? 0) == 0) {
-      await db.rawInsert(
-          'INSERT INTO users (username, password_hash, salt, nama_lengkap, role, id_ortu) VALUES '
-          "('aisyah', '$hash', '', 'Siti Rahayu', 'Orang Tua', 'ORT002')");
-    }
-
     if (await _hitung(db, 'pengaturan') == 0) {
       await db.rawInsert(
           'INSERT INTO pengaturan (id, nama_posyandu, alamat, no_telepon, nama_ketua, kota) VALUES '
@@ -302,190 +281,81 @@ class GrowTrackDB {
       await batch.commit(noResult: true);
     }
 
+    // Data asli register BKB Beringin DDN November 2026 (21 anak).
+    // Jenis kelamin, berat, dan tinggi lahir tidak ada di register,
+    // jadi dikosongkan, bukan dikarang. Pemeriksaan, jadwal, dan
+    // konsumsi tidak di-seed; datanya masuk lewat pencatatan asli.
     if (await _hitung(db, 'orang_tua') == 0) {
       const ortu = <List<String>>[
-        ['ORT001', 'Budi Santoso', 'Dewi Lestari', 'Wiraswasta', '081234567890', 'Jl. Beringin No. 5 RT 03/02'],
-        ['ORT002', 'Agus Wijaya', 'Siti Rahayu', 'PNS', '081234567891', 'Jl. Beringin No. 12 RT 03/02'],
-        ['ORT003', 'Hendra Gunawan', 'Maya Putri', 'Karyawan Swasta', '081234567892', 'Jl. Beringin No. 20 RT 04/02'],
-        ['ORT004', 'Dedi Kurniawan', 'Rina Marlina', 'Pedagang', '081234567893', 'Jl. Flamboyan No. 8 RT 04/03'],
-        ['ORT005', 'Yusuf Maulana', 'Fitri Handayani', 'Guru', '081234567894', 'Jl. Flamboyan No. 15 RT 05/03'],
-        ['ORT006', 'Eko Purnomo', 'Sri Wahyuni', 'Buruh Pabrik', '081234567895', 'Jl. Beringin No. 27 RT 03/02'],
-        ['ORT007', 'Rahmat Hidayat', 'Nur Aini', 'Ojek Online', '081234567896', 'Jl. Kenanga No. 3 RT 06/03'],
-        ['ORT008', 'Slamet Riyadi', 'Endang Susanti', 'Pensiunan', '081234567897', 'Jl. Beringin No. 31 RT 04/02'],
-        ['ORT009', 'Fajar Ramadhan', 'Intan Permata', 'Karyawan Swasta', '081234567898', 'Jl. Flamboyan No. 22 RT 05/03'],
-        ['ORT010', 'Tono Wibowo', 'Ratna Dewi', 'Wiraswasta', '081234567899', 'Jl. Kenanga No. 17 RT 06/03'],
-        ['ORT011', 'Joko Susilo', 'Wulan Dari', 'Satpam', '081234567900', 'Jl. Beringin No. 8 RT 03/02'],
-        ['ORT012', 'Andi Firmansyah', 'Mega Utami', 'Teknisi', '081234567901', 'Jl. Flamboyan No. 30 RT 05/03'],
+        ['ORT013', '', 'Meinar', '', '', ''],
+        ['ORT014', '', 'Nursaeni', '', '', ''],
+        ['ORT015', '', 'Erlinda', '', '', ''],
+        ['ORT016', '', 'Agistya Dewi', '', '', ''],
+        ['ORT017', '', 'Nita Yuliani', '', '', ''],
+        ['ORT018', '', 'Geraldine Febe', '', '', ''],
+        ['ORT019', '', 'Triana Puspasari', '', '', ''],
+        ['ORT020', '', 'Febriana', '', '', ''],
+        ['ORT021', '', 'Nur Jameela', '', '', ''],
+        ['ORT022', '', 'Sarah Suci', '', '', ''],
+        ['ORT023', '', 'Ayu Octavianingsih', '', '', ''],
+        ['ORT024', '', 'Tiara Giani', '', '', ''],
+        ['ORT025', '', 'Sifa Fauziah', '', '', ''],
+        ['ORT026', '', 'Choirunnisa', '', '', ''],
+        ['ORT027', '', 'Witri Okfaviana', '', '', ''],
+        ['ORT028', '', 'Dessy Listiorini', '', '', ''],
+        ['ORT029', '', 'Agnes Rafista', '', '', ''],
+        ['ORT030', '', 'Santika Nindya', '', '', ''],
+        ['ORT031', '', 'Fitriyani', '', '', ''],
+        ['ORT032', '', 'Sinta Widya', '', '', ''],
+        ['ORT033', '', 'Rusmawati', '', '', ''],
       ];
       final batch = db.batch();
       for (final o in ortu) {
         batch.insert('orang_tua', {
-          'id_ortu': o[0],
-          'nama_ayah': o[1],
-          'nama_ibu': o[2],
-          'pekerjaan': o[3],
-          'no_hp': o[4],
-          'alamat': o[5],
+          'id_ortu': o[0], 'nama_ayah': o[1], 'nama_ibu': o[2],
+          'pekerjaan': o[3], 'no_hp': o[4], 'alamat': o[5],
         });
       }
       await batch.commit(noResult: true);
     }
 
     if (await _hitung(db, 'balita') == 0) {
-      const blt = <List<Object>>[
-        ['BLT001', 'Ahmad Fauzi', 'L', '2024-03-15', 3.2, 49.0, 'ORT001', '2024-04-01'],
-        ['BLT002', 'Siti Aisyah', 'P', '2024-06-20', 3.0, 48.0, 'ORT002', '2024-07-05'],
-        ['BLT003', 'Muhammad Rizki', 'L', '2023-11-10', 3.5, 50.0, 'ORT003', '2023-12-01'],
-        ['BLT004', 'Nadia Putri', 'P', '2024-01-25', 2.8, 47.0, 'ORT004', '2024-02-10'],
-        ['BLT005', 'Dimas Prasetyo', 'L', '2023-08-05', 3.1, 49.0, 'ORT005', '2023-09-01'],
-        ['BLT006', 'Kirana Maheswari', 'P', '2025-08-12', 3.0, 48.0, 'ORT006', '2025-09-02'],
-        ['BLT007', 'Raka Aditya', 'L', '2026-07-03', 3.3, 50.0, 'ORT007', '2026-07-20'],
-        ['BLT008', 'Azzahra Ramadhani', 'P', '2023-05-19', 2.9, 47.0, 'ORT008', '2023-06-10'],
-        ['BLT009', 'Fatih Alfarizi', 'L', '2026-01-28', 3.4, 51.0, 'ORT009', '2026-02-15'],
-        ['BLT010', 'Galih Permana', 'L', '2023-02-14', 2.7, 46.0, 'ORT010', '2023-03-05'],
-        ['BLT011', 'Nayla Zahira', 'P', '2024-09-30', 3.1, 49.0, 'ORT011', '2024-10-12'],
-        ['BLT012', 'Bagas Nugroho', 'L', '2022-12-08', 3.2, 50.0, 'ORT012', '2023-01-15'],
+      const blt = <List<Object?>>[
+        ['BLT013', 'Luqman Kavi Ahmad', '-', '2022-05-11', null, null, 'ORT013', '2026-11-11'],
+        ['BLT014', 'Ibrahim Nur Anbiya', '-', '2022-06-08', null, null, 'ORT014', '2026-11-11'],
+        ['BLT015', 'Jovanca Hadumaan M', '-', '2022-06-27', null, null, 'ORT015', '2026-11-11'],
+        ['BLT016', 'Aushaf Ghaisan A', '-', '2022-07-18', null, null, 'ORT016', '2026-11-11'],
+        ['BLT017', 'Ayyara Feodora', '-', '2023-01-09', null, null, 'ORT017', '2026-11-11'],
+        ['BLT018', 'Dominikus Wishnu', '-', '2023-05-06', null, null, 'ORT018', '2026-11-11'],
+        ['BLT019', 'Mikhayla Youmna', '-', '2023-10-03', null, null, 'ORT019', '2026-11-11'],
+        ['BLT020', 'Nayzila Ahza', '-', '2023-10-07', null, null, 'ORT020', '2026-11-11'],
+        ['BLT021', 'Shakira Romeesa', '-', '2023-11-20', null, null, 'ORT021', '2026-11-11'],
+        ['BLT022', 'Aushaf Abrarsyah', '-', '2023-07-12', null, null, 'ORT022', '2026-11-11'],
+        ['BLT023', 'M. Zein Al Mikhdam', '-', '2022-07-24', null, null, 'ORT023', '2026-11-11'],
+        ['BLT024', 'Afreya Aqhar M', '-', '2024-07-08', null, null, 'ORT024', '2026-11-11'],
+        ['BLT025', 'Ahmad Ghazali S', '-', '2024-07-27', null, null, 'ORT025', '2026-11-11'],
+        ['BLT026', 'Kavyanda Putri', '-', '2022-10-11', null, null, 'ORT026', '2026-11-11'],
+        ['BLT027', 'Noela Anunciata', '-', '2024-12-08', null, null, 'ORT027', '2026-11-11'],
+        ['BLT028', 'Miki Livyan A', '-', '2025-04-29', null, null, 'ORT028', '2026-11-11'],
+        ['BLT029', 'Ghaliya Umaiza', '-', '2025-08-27', null, null, 'ORT029', '2026-11-11'],
+        ['BLT030', 'Hanzala Kamil I', '-', '2022-11-17', null, null, 'ORT030', '2026-11-11'],
+        ['BLT031', 'Rahel Izhar', '-', '2022-12-26', null, null, 'ORT031', '2026-11-11'],
+        ['BLT032', 'Juna Syauqi Dibran', '-', '2022-06-10', null, null, 'ORT032', '2026-11-11'],
+        ['BLT033', 'Grady Azqa S', '-', '2026-09-24', null, null, 'ORT033', '2026-11-11'],
       ];
       final batch = db.batch();
       for (final b in blt) {
         batch.insert('balita', {
-          'id_balita': b[0],
-          'nama_balita': b[1],
-          'jenis_kelamin': b[2],
-          'tgl_lahir': b[3],
-          'berat_lahir': b[4],
-          'tinggi_lahir': b[5],
-          'id_ortu': b[6],
-          'tgl_daftar': b[7],
-        });
-      }
-      await batch.commit(noResult: true);
-    }
-
-    if (await _hitung(db, 'pemeriksaan') == 0) {
-      const priksa = <List<Object>>[
-        ['PRK001', 'BLT001', '2026-10-01', 8.5, 72.0, 44.0, 'Berdiri', -0.5, -0.3, 0.1, 'Normal', 'Balita sehat, lanjutkan ASI + MPASI'],
-        ['PRK002', 'BLT002', '2026-10-01', 7.8, 70.0, 43.0, 'Berdiri', -0.8, -0.5, -0.2, 'Normal', 'Berat badan naik 300gr'],
-        ['PRK003', 'BLT003', '2026-10-01', 12.5, 88.0, 47.0, 'Berdiri', 0.2, 0.1, 0.3, 'Normal', 'Tumbuh kembang baik'],
-        ['PRK004', 'BLT004', '2026-10-01', 9.2, 74.0, 44.0, 'Berdiri', -0.3, -0.1, 0.0, 'Normal', 'Perlu tambah protein hewani'],
-        ['PRK005', 'BLT005', '2026-10-01', 13.8, 92.0, 48.0, 'Berdiri', 0.5, 0.4, 0.2, 'Normal', 'Aktif, nafsu makan baik'],
-      ];
-      final batch = db.batch();
-      for (final pr in priksa) {
-        batch.insert('pemeriksaan', {
-          'id_periksa': pr[0],
-          'id_balita': pr[1],
-          'tanggal': pr[2],
-          'berat_badan': pr[3],
-          'tinggi_badan': pr[4],
-          'lingkar_kepala': pr[5],
-          'posisi_ukur': pr[6],
-          'z_bbu': pr[7],
-          'z_tbu': pr[8],
-          'z_bbtb': pr[9],
-          'status_gizi': pr[10],
-          'catatan_bidan': pr[11],
-        });
-      }
-      await batch.commit(noResult: true);
-    }
-
-    // Data contoh tambahan dengan tanggal relatif terhadap hari ini, supaya
-    // dashboard (periksa bulan ini, jadwal mendatang, perhatian khusus)
-    // langsung hidup pada pemasangan baru.
-    String tglRel(int hariLalu) {
-      final d = DateTime.now().subtract(Duration(days: hariLalu));
-      final m = d.month.toString().padLeft(2, '0');
-      final h = d.day.toString().padLeft(2, '0');
-      return '${d.year}-$m-$h';
-    }
-
-    final cekContoh = await db.rawQuery(
-        "SELECT COUNT(*) AS c FROM pemeriksaan WHERE id_periksa = 'PRK101'");
-    if (((cekContoh.first['c'] as num?) ?? 0) == 0) {
-      final tambahan = <List<Object>>[
-        ['PRK101', 'BLT006', tglRel(2), 9.6, 78.5, 46.0, 'Berdiri', -0.2, -0.4, 0.1, 'Normal', 'Tumbuh baik, MPASI lahap'],
-        ['PRK102', 'BLT007', tglRel(2), 6.9, 66.0, 42.5, 'Telentang', 0.1, 0.0, 0.2, 'Normal', 'ASI eksklusif, kenaikan sesuai kurva'],
-        ['PRK103', 'BLT009', tglRel(9), 8.1, 71.5, 44.5, 'Telentang', -0.6, -0.5, -0.3, 'Normal', 'Siap imunisasi campak bulan ini'],
-        ['PRK104', 'BLT010', tglRel(9), 10.9, 86.0, 46.0, 'Berdiri', -2.05, -2.61, -2.24, 'Stunting + Gizi Kurang', 'Dirujuk ke Puskesmas, diberi PMT pemulihan dan jadwal kontrol 2 minggu'],
-        ['PRK105', 'BLT001', tglRel(16), 9.0, 74.5, 45.0, 'Berdiri', -0.4, -0.3, 0.0, 'Normal', 'Berat badan naik 500gr dari bulan lalu'],
-        ['PRK106', 'BLT003', tglRel(16), 13.1, 90.0, 47.5, 'Berdiri', 0.2, 0.1, 0.3, 'Normal', 'Aktif dan ceria, lanjutkan menu keluarga'],
-        ['PRK107', 'BLT011', tglRel(35), 10.4, 84.0, 46.5, 'Berdiri', -2.31, -0.9, -1.8, 'BB Kurang', 'Nafsu makan menurun, disarankan tambah protein hewani dan kontrol bulan depan'],
-        ['PRK108', 'BLT012', tglRel(63), 14.6, 98.5, 48.5, 'Berdiri', 0.3, 0.5, 0.0, 'Normal', 'Perkembangan sesuai usia'],
-        ['PRK109', 'BLT008', tglRel(35), 13.9, 95.0, 47.0, 'Berdiri', 0.0, 0.2, -0.1, 'Normal', 'Sudah bisa berlari, bicara lancar'],
-      ];
-      final batch = db.batch();
-      for (final pr in tambahan) {
-        batch.insert('pemeriksaan', {
-          'id_periksa': pr[0],
-          'id_balita': pr[1],
-          'tanggal': pr[2],
-          'berat_badan': pr[3],
-          'tinggi_badan': pr[4],
-          'lingkar_kepala': pr[5],
-          'posisi_ukur': pr[6],
-          'z_bbu': pr[7],
-          'z_tbu': pr[8],
-          'z_bbtb': pr[9],
-          'status_gizi': pr[10],
-          'catatan_bidan': pr[11],
-        });
-      }
-      await batch.commit(noResult: true);
-    }
-
-    if (await _hitung(db, 'jadwal_imunisasi') == 0) {
-      final jadwal = <List<Object?>>[
-        ['JDW001', 'BLT007', 'IMN001', tglRel(118), '', 'Selesai'],
-        ['JDW002', 'BLT007', 'IMN002', tglRel(88), '', 'Selesai'],
-        ['JDW003', 'BLT007', 'IMN004', '', tglRel(-3), 'Belum'],
-        ['JDW004', 'BLT009', 'IMN010', '', tglRel(-6), 'Belum'],
-        ['JDW005', 'BLT006', 'IMN009', '', tglRel(-12), 'Belum'],
-        ['JDW006', 'BLT002', 'IMN011', '', tglRel(-20), 'Belum'],
-        ['JDW007', 'BLT010', 'IMN012', '', tglRel(5), 'Belum'],
-        ['JDW008', 'BLT001', 'IMN008', tglRel(120), '', 'Selesai'],
-        ['JDW009', 'BLT003', 'IMN011', tglRel(45), '', 'Selesai'],
-      ];
-      final batch = db.batch();
-      for (final j in jadwal) {
-        batch.insert('jadwal_imunisasi', {
-          'id_jadwal': j[0],
-          'id_balita': j[1],
-          'id_imunisasi': j[2],
-          'tgl_diberikan': j[3],
-          'tgl_berikutnya': j[4],
-          'status': j[5],
-        });
-      }
-      await batch.commit(noResult: true);
-    }
-
-    if (await _hitung(db, 'konsumsi') == 0) {
-      final konsumsi = <List<Object>>[
-        ['KNS001', tglRel(2), 'Posyandu Rutin Bulanan', 'Bubur kacang hijau + telur rebus', '03/02', 'Sari Wulandari', 12, 185000, 'PMT rutin untuk seluruh balita hadir'],
-        ['KNS002', tglRel(9), 'Pemberian PMT Balita', 'Susu + biskuit PMT', '04/02', 'Sari Wulandari', 10, 150000, 'PMT penyuluhan gizi'],
-        ['KNS003', tglRel(16), 'Posyandu Rutin Bulanan', 'Nasi tim + ayam suwir', '05/03', 'Dewi Anggraini', 12, 210000, 'Menu PMT bergizi seimbang'],
-        ['KNS004', tglRel(40), 'PMT Pemulihan Gizi', 'Susu formula + telur + pisang', '03/02', 'Sari Wulandari', 3, 275000, 'Paket pemulihan untuk balita gizi kurang'],
-      ];
-      final batch = db.batch();
-      for (final k in konsumsi) {
-        batch.insert('konsumsi', {
-          'id_konsumsi': k[0],
-          'tanggal': k[1],
-          'nama_kegiatan': k[2],
-          'pemberian_mt': k[3],
-          'rt': k[4],
-          'penanggung_jawab': k[5],
-          'jumlah_balita': k[6],
-          'total_biaya': k[7],
-          'keterangan': k[8],
+          'id_balita': b[0], 'nama_balita': b[1], 'jenis_kelamin': b[2],
+          'tgl_lahir': b[3], 'berat_lahir': b[4], 'tinggi_lahir': b[5],
+          'id_ortu': b[6], 'tgl_daftar': b[7],
         });
       }
       await batch.commit(noResult: true);
     }
   }
 
-  // -------------------------------------------------------------------------
+  // -
   // Pembuatan ID otomatis: awalan + nomor 3 digit (terbesar + 1)
   // -------------------------------------------------------------------------
 

@@ -176,28 +176,73 @@ class LayananSinkron {
       }
 
       // --- Tarik perubahan dari server ---
+      // Ambil dulu semua tabel, baru terapkan dalam SATU transaksi
+      // dengan foreign key ditunda sampai commit. Cara lama menerapkan
+      // per tabel urut induk-ke-anak: menghapus orang_tua dummy gagal
+      // karena balita lokal masih menunjuknya, lalu balita asli gagal
+      // masuk karena orang tuanya belum ada, dan watermark tidak
+      // pernah maju, jadi data asli tidak pernah turun. Dengan
+      // defer_foreign_keys, urutan hapus dan sisip di dalam transaksi
+      // tidak lagi saling mengunci.
+      final tarikan = <String, List<Map<String, dynamic>>>{};
       for (final t in urutanTabel) {
-       try {
-        final wm = await _meta(db, 'wm_$t') ?? '1970-01-01T00:00:00+00:00';
-        final hasil = await _minta('GET',
-            '/rest/v1/$t?select=*&updated_at=gt.${Uri.encodeComponent(wm)}&order=updated_at.asc');
-        if (hasil is List && hasil.isNotEmpty) {
-          await _aturMeta(db, 'tangkap', 'off');
-          try {
-            for (final mentah in hasil) {
-              await _terapkanBaris(db, t, mentah as Map<String, dynamic>);
-              ditarik++;
-            }
-          } finally {
-            await _aturMeta(db, 'tangkap', 'on');
+        try {
+          final wm = await _meta(db, 'wm_$t') ?? '1970-01-01T00:00:00+00:00';
+          final hasil = await _minta('GET',
+              '/rest/v1/$t?select=*&updated_at=gt.${Uri.encodeComponent(wm)}&order=updated_at.asc');
+          if (hasil is List && hasil.isNotEmpty) {
+            tarikan[t] = [
+              for (final mentah in hasil) mentah as Map<String, dynamic>,
+            ];
           }
-          final wmBaru = hasil.last['updated_at']?.toString();
-          if (wmBaru != null) await _aturMeta(db, 'wm_$t', wmBaru);
+        } catch (_) {
+          // Tabel ini dilewati putaran ini (mis. belum ada di server);
+          // tabel lain tetap diproses dan watermark-nya tidak maju.
         }
-       } catch (_) {
-        // Tabel ini dilewati putaran ini (mis. belum ada di server);
-        // tabel lain tetap diproses.
-       }
+      }
+      if (tarikan.isNotEmpty) {
+        await _aturMeta(db, 'tangkap', 'off');
+        try {
+          await db.transaction((txn) async {
+            await txn.execute('PRAGMA defer_foreign_keys = ON');
+            // Hapus dulu dari tabel anak ke induk, lalu sisip dari
+            // induk ke anak. Baris yang gagal sendiri dilewati agar
+            // satu baris bermasalah tidak membatalkan semuanya.
+            for (final t in urutanTabel.reversed) {
+              for (final baris in tarikan[t] ?? const []) {
+                if (baris['deleted_at'] == null) continue;
+                try {
+                  await _terapkanBaris(txn, t, baris);
+                  ditarik++;
+                } catch (_) {}
+              }
+            }
+            for (final t in urutanTabel) {
+              for (final baris in tarikan[t] ?? const []) {
+                if (baris['deleted_at'] != null) continue;
+                try {
+                  await _terapkanBaris(txn, t, baris);
+                  ditarik++;
+                } catch (_) {}
+              }
+            }
+            for (final e in tarikan.entries) {
+              final wmBaru = e.value.last['updated_at']?.toString();
+              if (wmBaru != null) {
+                await txn.execute(
+                  'INSERT INTO sinkron_meta (kunci, nilai) VALUES (?, ?) '
+                  'ON CONFLICT(kunci) DO UPDATE SET nilai = excluded.nilai',
+                  ['wm_${e.key}', wmBaru],
+                );
+              }
+            }
+          });
+        } catch (_) {
+          // Transaksi tarik gagal utuh; watermark tidak maju dan
+          // putaran berikutnya mencoba lagi. Kiriman tetap jalan.
+        } finally {
+          await _aturMeta(db, 'tangkap', 'on');
+        }
       }
 
       // Samakan lagi sesudah tarik data: baris yang baru tiba dari
@@ -229,12 +274,18 @@ class LayananSinkron {
       }
 
       // --- Kirim baris kotor (outbox) sebagai upsert ---
+      // Satu POST per tabel berisi semua barisnya, bukan satu POST per
+      // baris: putaran pertama sesudah pasang bisa mengantre puluhan
+      // baris seed dan cara lama memakan waktu menit-menitan sampai
+      // status terlihat belum pernah sinkron.
       for (final t in urutanTabel) {
        try {
         final pk = GrowTrackDB.tabelSinkron[t]!;
         final kotor = await db.query('outbox',
             where: 'tabel = ?', whereArgs: [t]);
         final ids = kotor.map((e) => e['id_baris'] as String).toSet();
+        final muatan = <Map<String, dynamic>>[];
+        final terkirimIds = <String>[];
         for (final id in ids) {
           final kunci = t == 'pengaturan' ? int.tryParse(id) ?? 1 : id;
           final baris =
@@ -245,15 +296,20 @@ class LayananSinkron {
                 where: 'tabel = ? AND id_baris = ?', whereArgs: [t, id]);
             continue;
           }
-          final muatan = <String, dynamic>{
+          muatan.add({
             for (final k in kolomTabel[t]!) k: baris.first[k],
-          };
+          });
+          terkirimIds.add(id);
+        }
+        if (muatan.isNotEmpty) {
           await _minta('POST', '/rest/v1/$t',
-              isi: [muatan],
+              isi: muatan,
               tajukTambahan: {'Prefer': 'resolution=merge-duplicates'});
-          await db.delete('outbox',
-              where: 'tabel = ? AND id_baris = ?', whereArgs: [t, id]);
-          dikirim++;
+          for (final id in terkirimIds) {
+            await db.delete('outbox',
+                where: 'tabel = ? AND id_baris = ?', whereArgs: [t, id]);
+            dikirim++;
+          }
         }
        } catch (_) {
         // Tabel ini dilewati putaran ini; antreannya dicoba lagi nanti.
@@ -278,7 +334,7 @@ class LayananSinkron {
 
   /// Terapkan satu baris hasil tarikan ke database lokal.
   static Future<void> _terapkanBaris(
-      Database db, String tabel, Map<String, dynamic> baris) async {
+      DatabaseExecutor db, String tabel, Map<String, dynamic> baris) async {
     final pk = GrowTrackDB.tabelSinkron[tabel]!;
     if (baris['deleted_at'] != null) {
       await db.delete(tabel, where: '$pk = ?', whereArgs: [baris[pk]]);
